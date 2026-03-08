@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String              @id @default(cuid())
+  email              String              @unique
+  passwordHash       String
+  name               String
+  nameAr             String?
+  phone              String?
+  city               String?
+  slug               String              @unique
+  avatarUrl          String?
+  lang               String              @default("ar")
+  createdAt          DateTime            @default(now())
+  qattas             Qatta[]
+  notifications      Notification[]
+  integrationConfigs IntegrationConfig[]
+  apiKeys            ApiKey[]
+}
+
+model ApiKey {
+  id         String   @id @default(cuid())
+  userId     String
+  storeId    String
+  name       String
+  keyHash    String
+  publicKey  String
+  scopes     String[]
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id])
+}
+
+model Qatta {
+  id            String         @id @default(cuid())
+  userId        String
+  name          String
+  nameEn        String?
+  occasion      String
+  emoji         String
+  message       String?
+  messageEn     String?
+  goal          Decimal
+  collected     Decimal        @default(0)
+  endDate       DateTime
+  slug          String         @unique
+  status        String
+  createdAt     DateTime       @default(now())
+  user          User           @relation(fields: [userId], references: [id])
+  gifts         Gift[]
+  contributions Contribution[]
+}
+
+model Gift {
+  id           String   @id @default(cuid())
+  qattaId      String
+  name         String
+  nameEn       String?
+  store        String
+  storeAr      String?
+  emoji        String?
+  imageUrl     String?
+  price        Decimal
+  type         String
+  collected    Decimal  @default(0)
+  order        Int
+  url          String?
+  productId    String?
+  availability String?
+  qatta        Qatta    @relation(fields: [qattaId], references: [id])
+}
+
+model Contribution {
+  id              String   @id @default(cuid())
+  qattaId         String
+  giftId          String?
+  name            String
+  anonymous       Boolean  @default(false)
+  amount          Decimal
+  currency        String
+  paymentRef      String
+  paymentProvider String
+  createdAt       DateTime @default(now())
+  qatta           Qatta    @relation(fields: [qattaId], references: [id])
+}
+
+model IntegrationConfig {
+  id           String   @id @default(cuid())
+  userId       String
+  storeId      String
+  provider     String
+  providerType String
+  credentials  Json
+  active       Boolean  @default(true)
+  isDefault    Boolean  @default(false)
+  lastTestedAt DateTime?
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id])
+}
+
+model WebhookEndpoint {
+  id         String            @id @default(cuid())
+  storeId    String
+  url        String
+  secret     String
+  events     String[]
+  active     Boolean           @default(true)
+  createdAt  DateTime          @default(now())
+  deliveries WebhookDelivery[]
+}
+
+model WebhookDelivery {
+  id         String          @id @default(cuid())
+  endpointId String
+  event      String
+  payload    Json
+  statusCode Int?
+  attempts   Int             @default(0)
+  nextRetry  DateTime?
+  createdAt  DateTime        @default(now())
+  endpoint   WebhookEndpoint @relation(fields: [endpointId], references: [id])
+}
+
+model StoreAdapter {
+  id                  String   @id @default(cuid())
+  name                String
+  nameAr              String?
+  type                String
+  slug                String   @unique
+  logoUrl             String?
+  description         String?
+  status              String
+  supportedCountries  String[]
+  supportedCurrencies String[]
+  configSchema        Json?
+  createdAt           DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  titleAr   String
+  titleEn   String
+  descAr    String
+  descEn    String
+  read      Boolean  @default(false)
+  amount    Decimal?
+  qattaId   String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  storeId    String
+  qattaId    String?
+  event      String
+  properties Json
+  ipHash     String
+  createdAt  DateTime @default(now())
+}
